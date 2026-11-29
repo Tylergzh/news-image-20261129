@@ -29,6 +29,18 @@ def main():
     if data[:8] != b"\x89PNG\r\n\x1a\n":
         print("not a PNG", file=sys.stderr)
         return 1
+    # The poster must be 1024x1024 (competition requirement): check the
+    # IHDR chunk of the decoded bytes before writing anything out.
+    ihdr = data[8:33]
+    if len(ihdr) < 25 or ihdr[4:8] != b"IHDR":
+        print("missing IHDR chunk", file=sys.stderr)
+        return 1
+    width = int.from_bytes(ihdr[8:12], "big")
+    height = int.from_bytes(ihdr[12:16], "big")
+    if (width, height) != (1024, 1024):
+        print("poster size mismatch: got %dx%d, expected 1024x1024"
+              % (width, height), file=sys.stderr)
+        return 1
     if hashlib.sha256(data).hexdigest() != POSTER_SHA256:
         print("sha256 mismatch", file=sys.stderr)
         return 1
